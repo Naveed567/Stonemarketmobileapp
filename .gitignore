@@ -1,0 +1,62 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# env — only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Android (the android/ project itself IS committed — open it in Android Studio)
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/.idea/
+android/captures/
+android/*.iml
+android/app/*.iml
+.kotlin/
+*.hprof
+
+# iOS is generated on a Mac / by EAS
+/ios
+
+# signing — never commit
+*.jks
+*.keystore
+!android/app/debug.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+credentials.json
+
+# Metro / tooling
+.metro-health-check*
+*.tsbuildinfo
+*.orig.*
+coverage/
+
+# logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+
+# local tooling
+.claude/
