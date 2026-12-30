@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { SaveButton } from '@/features/buyer/saved/components/SaveButton';
 import { makeStyles } from '@/theme';
 import { Icon, PriceText, Skeleton, Text } from '@/ui';
 
@@ -11,14 +12,20 @@ import type { PublicListing } from '../types';
 export interface ListingCardProps {
   listing: PublicListing;
   onPress: (listing: PublicListing) => void;
+  /** Show the save heart on the photo (signed-in buyers toggle it; guests are asked to sign in). Off by default. */
+  showSave?: boolean;
+  /** With `showSave`: offer "Undo" after removing (the Saved tab, where the card disappears). */
+  saveUndoable?: boolean;
+  /** Any other control for the photo's top-right corner (replaces the heart). */
+  action?: ReactNode;
 }
 
 /**
  * Feed card: cover photo (4:5, as on the web), stone name, price, city and
  * the "Verified" mark. Never shows who the seller is — every listing carries
- * only "Verified seller — <city>".
+ * only "Verified seller — <city>". `showSave` adds the heart (optional).
  */
-export const ListingCard = memo(function ListingCard({ listing, onPress }: ListingCardProps) {
+export const ListingCard = memo(function ListingCard({ listing, onPress, showSave = false, saveUndoable = false, action }: ListingCardProps) {
   const s = useStyles();
   const price = formatListingPrice(listing);
   return (
@@ -48,6 +55,7 @@ export const ListingCard = memo(function ListingCard({ listing, onPress }: Listi
             <Icon name="play" size={12} color="white" />
           </View>
         ) : null}
+        {action || showSave ? <View style={s.action}>{action ?? <SaveButton listing={listing} variant="card" undoable={saveUndoable} />}</View> : null}
         <View style={s.verified}>
           <Icon name="shield-checkmark" size={12} color="brand" />
           <Text variant="caption" color="brand" style={s.verifiedText} maxFontSizeMultiplier={1.2}>
@@ -113,6 +121,7 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
     backgroundColor: 'rgba(10, 27, 19, 0.62)',
   },
+  action: { position: 'absolute', top: t.spacing.sm, right: t.spacing.sm },
   verified: {
     position: 'absolute',
     left: t.spacing.sm,

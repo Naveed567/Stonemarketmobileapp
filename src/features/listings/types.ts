@@ -75,11 +75,28 @@ export interface FeedResponse {
 
 export type ListingSort = 'relevance' | 'price_asc' | 'price_desc' | 'newest';
 
-/** Filters of the stone feed — the same query parameters as the web's /search. */
+/** Filters of the stone feed — the same query parameters as the web's /search (`GET /api/listings/search`). */
 export interface ListingFilters {
   q?: string;
   city?: string | null;
   /** Catalogue node slug (`GET /api/catalog`), e.g. "marble". */
   node?: string | null;
   sort?: ListingSort;
+  /** Stone category key (`STONE_CATEGORIES`). */
+  category?: string | null;
+  /** Use (`ALL_APPLICATIONS`) — array membership on the listing. */
+  application?: string | null;
+  /** One of the four forms (slab / tile / block / finished_piece) — "exactly this product". */
+  form?: string | null;
+  /** A newer product type (chips, stairs …); wins over `form` on the API. */
+  type?: string | null;
+  /** Base colour key (`STONE_COLOURS`). */
+  colour?: string | null;
+  finish?: string | null;
+  /** Whole rupees, as typed. */
+  minPrice?: string | number | null;
+  maxPrice?: string | number | null;
+  priceUnit?: string | null;
+  /** Analytics only: this request re-runs a zero-result city search across all cities. */
+  fallback?: boolean;
 }

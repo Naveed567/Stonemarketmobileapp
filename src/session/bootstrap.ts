@@ -1,4 +1,6 @@
 import { configureApi } from '@/api';
+import { restoreQueryCache } from '@/api/persist';
+import { queryClient } from '@/api/query-client';
 import { env } from '@/config/env';
 import { showToast } from '@/ui/toast-store';
 
@@ -31,7 +33,8 @@ export const bootstrapApp = (): Promise<void> => {
         showToast({ kind: 'info', message: 'Your session ended. Please sign in again.' });
       },
     });
-    await useSessionStore.getState().hydrate();
+    // The last public data (feed, catalogue, config) is back before the first screen — the app opens offline.
+    await Promise.all([useSessionStore.getState().hydrate(), restoreQueryCache(queryClient, env.appVersion)]);
     void refreshStaleSessions();
   })();
   return started;

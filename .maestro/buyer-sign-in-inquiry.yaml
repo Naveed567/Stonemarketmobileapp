@@ -1,0 +1,38 @@
+# Buyer: sign in → open the first listing on Home → send an inquiry → confirmation screen.
+appId: pk.stonemarket.app
+env:
+  SM_BUYER_PHONE: ${SM_BUYER_PHONE}
+  SM_BUYER_PASSWORD: ${SM_BUYER_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "I am buying"
+- tapOn: "Buyer sign in"
+- assertVisible: "Welcome back"
+- tapOn: "Phone number"
+- inputText: ${SM_BUYER_PHONE}
+- tapOn: "Password"
+- inputText: ${SM_BUYER_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 15000
+# Every listing card's label ends with "Verified seller."
+- tapOn:
+    text: ".*Verified seller\\."
+    index: 0
+- extendedWaitUntil:
+    visible: "Send message"
+    timeout: 10000
+- tapOn: "Send message"
+- tapOn: "Your message"
+- inputText: "Maestro test inquiry - please ignore."
+- hideKeyboard
+- tapOn:
+    text: "Send message"
+    index: 1
+- extendedWaitUntil:
+    visible: "Keep browsing"
+    timeout: 15000
+- assertVisible: "Q-.*"

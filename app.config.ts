@@ -14,7 +14,29 @@ const APP_ID = 'pk.stonemarket.app';
 const BUYER_HOSTS = ['stonemarket.pk', 'www.stonemarket.pk'];
 const SELLER_HOSTS = ['seller.stonemarket.pk'];
 /** Only paths the app has a screen for — everything else stays in the browser. Keep in step with src/navigation/route-map.ts. */
-const BUYER_PATH_PREFIXES = ['/listing/', '/stone/', '/inquiries', '/search', '/saved'];
+const BUYER_PATH_PREFIXES = [
+  '/listing/',
+  '/stone/',
+  '/inquiries',
+  '/search',
+  '/saved',
+  '/orders',
+  '/bookings',
+  '/reels',
+  '/notifications',
+  '/review',
+  '/categories',
+  '/rate-list',
+  '/calculator',
+  '/faq',
+  '/machinery',
+  '/blocks',
+  '/furniture',
+  '/supplies',
+  '/services',
+];
+/** Expo push needs the EAS project id (`eas init` prints it). It is public; set EAS_PROJECT_ID in `.env` / the EAS environment. */
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined;
 const SELLER_PATH_PREFIXES = ['/dashboard', '/onboarding'];
 
 const appLinkData = [
@@ -107,5 +129,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...config.extra,
     router: {},
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
 });

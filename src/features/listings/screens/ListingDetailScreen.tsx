@@ -6,29 +6,34 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ALL_APPLICATION_LABELS } from '@shared/listing-schema';
 
 import { isApiError } from '@/api';
-import { trackEvent } from '@/lib/analytics';
-import { href, openWeb, webUrl } from '@/navigation/links';
+import { InquirySheet } from '@/features/buyer/inquiry';
+import { useTeamContact } from '@/features/buyer/kit';
+import { SaveButton } from '@/features/buyer/saved';
+import { trackCta, trackEvent } from '@/lib/analytics';
+import { href, webUrl } from '@/navigation/links';
 import { appRoutes, idFromListingParam } from '@/navigation/route-map';
 import { useMode } from '@/session';
 import { makeStyles } from '@/theme';
-import { Badge, Button, Card, Divider, EmptyState, ErrorState, Icon, IconButton, PriceText, Sheet, Skeleton, Text } from '@/ui';
+import { Badge, Button, Card, Divider, EmptyState, ErrorState, Icon, IconButton, PriceText, Skeleton, Text } from '@/ui';
 
 import { recordListingView, useListing } from '../api';
 import { MediaCarousel } from '../components/MediaCarousel';
-import { formatListingPrice, isPriceOnRequest, listingSpecs, timeAgo } from '../format';
+import { formatListingPrice, isPriceOnRequest, listingSpecs, listingWhatsAppText, timeAgo } from '../format';
 
 const applicationLabel = (key: string): string => (ALL_APPLICATION_LABELS as Record<string, string>)[key] ?? key.replace(/_/g, ' ');
 
 /**
  * Stone listing detail: media (videos first), price, specs, description.
- * No seller contact details — ever. Every call to action goes to StoneMarket
- * ("Send inquiry"); the inquiry form itself arrives in M2.
+ * No seller contact details — ever. Every call to action goes to StoneMarket:
+ * "Send message" opens the inquiry sheet (then the shared confirmation
+ * screen), WhatsApp opens the StoneMarket desk. The heart saves the listing.
  */
 export function ListingDetailScreen() {
   const s = useStyles();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const mode = useMode();
+  const team = useTeamContact();
   const params = useLocalSearchParams<{ id?: string }>();
   const id = idFromListingParam(params.id);
   const query = useListing(id);
@@ -94,8 +99,13 @@ export function ListingDetailScreen() {
   const listingUrl = webUrl('buyer', appRoutes.listing(listing));
 
   const share = () => {
-    trackEvent('listing_shared', { listingId: listing.id, meta: { vertical: 'stone' } });
+    trackEvent('listing_shared', { listingId: listing.id, meta: { from: 'detail', method: 'native', vertical: 'stone' } });
+    trackCta(listing.id, 'share', 'stone');
     void Share.share({ message: `${listing.title} — ${price}\n${listingUrl}?utm_source=app_share` }).catch(() => undefined);
+  };
+  const openInquiry = () => {
+    trackCta(listing.id, 'inquiry', 'stone');
+    setInquiryOpen(true);
   };
 
   return (
@@ -169,7 +179,10 @@ export function ListingDetailScreen() {
 
       <View style={[s.overlayBar, { top: insets.top + 8 }]}>
         {backButton}
-        <IconButton icon="share-social-outline" accessibilityLabel="Share this listing" variant="overlay" onPress={share} />
+        <View style={s.overlayActions}>
+          <SaveButton listing={listing} variant="overlay" savedHint={listing.saved} />
+          <IconButton icon="share-social-outline" accessibilityLabel="Share this listing" variant="overlay" onPress={share} />
+        </View>
       </View>
 
       <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -179,30 +192,18 @@ export function ListingDetailScreen() {
             {price}
           </PriceText>
         </View>
-        <Button label="Send inquiry" icon="chatbubble-ellipses-outline" fullWidth={false} style={s.footerButton} onPress={() => setInquiryOpen(true)} />
+        {team.whatsappNumber ? (
+          <IconButton
+            icon="logo-whatsapp"
+            accessibilityLabel="Ask StoneMarket on WhatsApp"
+            variant="tinted"
+            onPress={() => team.openWhatsApp(`${listingWhatsAppText(listing)}\n${listingUrl}`, { id: listing.id, vertical: 'stone' })}
+          />
+        ) : null}
+        <Button label="Send message" icon="send" fullWidth={false} style={s.footerButton} onPress={openInquiry} />
       </View>
 
-      <Sheet
-        visible={inquiryOpen}
-        onClose={() => setInquiryOpen(false)}
-        title="Inquiries are coming to the app"
-        description="In the next update you will send an inquiry and chat with StoneMarket right here. Today, send it from the website — it takes a minute and needs no account."
-        footer={
-          <>
-            <Button
-              label="Send inquiry on stonemarket.pk"
-              iconRight="open-outline"
-              onPress={() => {
-                setInquiryOpen(false);
-                void openWeb(`${listingUrl}?utm_source=app`);
-              }}
-            />
-            <Button label="Not now" variant="ghost" onPress={() => setInquiryOpen(false)} />
-          </>
-        }
-      >
-        <Text color="muted">Your inquiry goes to the StoneMarket team, never straight to the seller — we confirm price, quality and delivery for you.</Text>
-      </Sheet>
+      <InquirySheet visible={inquiryOpen} listing={listing} onClose={() => setInquiryOpen(false)} />
     </View>
   );
 }
@@ -218,6 +219,7 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
+  overlayActions: { flexDirection: 'row', gap: t.spacing.sm },
   body: { padding: t.layout.screenPadding, gap: t.spacing.xl },
   gapTop: { marginTop: t.spacing.md },
   titleBlock: { gap: t.spacing.xs + 2 },
@@ -240,7 +242,7 @@ const useStyles = makeStyles((t) => ({
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: t.spacing.lg,
+    gap: t.spacing.md,
     paddingHorizontal: t.layout.screenPadding,
     paddingTop: t.spacing.md,
     borderTopWidth: 1,
@@ -248,5 +250,5 @@ const useStyles = makeStyles((t) => ({
     backgroundColor: t.colors.surface,
   },
   footerPrice: { flex: 1, gap: 1 },
-  footerButton: { alignSelf: 'center', minWidth: 168 },
+  footerButton: { alignSelf: 'center', minWidth: 150 },
 }));

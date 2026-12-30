@@ -5,6 +5,8 @@ import { Alert, Pressable, View } from 'react-native';
 import { env } from '@/config/env';
 import { useMobileConfig } from '@/config/hooks';
 import { TabHeader } from '@/features/common/TabHeader';
+import { NotificationBell } from '@/features/notifications';
+import { sellerRoutes } from '@/features/seller/routes';
 import { formatPhoneForDisplay } from '@/lib/phone';
 import { href, openExternal, openWeb, resetTo, webUrl, whatsappUrl } from '@/navigation/links';
 import { appRoutes, homeFor } from '@/navigation/route-map';
@@ -86,7 +88,7 @@ export function AccountScreen({ mode }: { mode: Role }) {
     <Screen
       edges={['top']}
       padded={false}
-      header={<TabHeader title="Account" />}
+      header={<TabHeader title="Account" right={isSignedIn ? <NotificationBell role={mode} /> : undefined} />}
       refreshControl={isSignedIn ? <AppRefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} /> : undefined}
       contentStyle={s.content}
     >
@@ -132,6 +134,52 @@ export function AccountScreen({ mode }: { mode: Role }) {
         </Section>
       ) : null}
 
+      {/* The account itself — these screens act on the active mode's session */}
+      {isSignedIn ? (
+        <>
+          <SectionTitle>Your account</SectionTitle>
+          <Section>
+            {mode === 'buyer' ? (
+              <>
+                <ListItem icon="receipt-outline" title="Orders" subtitle="Follow your orders step by step" onPress={() => router.push(href(appRoutes.orders()))} />
+                <Divider inset={64} />
+              </>
+            ) : null}
+            {mode === 'seller' ? (
+              <>
+                {/* A seller's profile, login details, lines and figures have their own screens — one way in */}
+                <ListItem icon="storefront-outline" title="Business profile" subtitle="Your name, business and contact details" onPress={() => router.push(href(sellerRoutes.accountProfile))} />
+                <Divider inset={64} />
+                <ListItem icon="lock-closed-outline" title="Security" subtitle="Password, phone number and email" onPress={() => router.push(href(sellerRoutes.accountSecurity))} />
+                <Divider inset={64} />
+                <ListItem icon="layers-outline" title="Product lines" subtitle="What you sell on StoneMarket" onPress={() => router.push(href(sellerRoutes.accountLines))} />
+                <Divider inset={64} />
+                <ListItem icon="stats-chart-outline" title="Reports" subtitle="Views, clicks, shares and inquiries" onPress={() => router.push(href(sellerRoutes.reports))} />
+                <Divider inset={64} />
+              </>
+            ) : (
+              <>
+                <ListItem icon="person-outline" title="Name and city" onPress={() => router.push(href(appRoutes.accountProfile))} />
+                <Divider inset={64} />
+                <ListItem icon="lock-closed-outline" title="Password" onPress={() => router.push(href(appRoutes.accountPassword))} />
+                <Divider inset={64} />
+                <ListItem icon="call-outline" title="Phone number" value={formatPhoneForDisplay(user?.phone) || undefined} onPress={() => router.push(href(appRoutes.accountPhone))} />
+                <Divider inset={64} />
+                <ListItem icon="mail-outline" title="Email" value={user?.email || undefined} onPress={() => router.push(href(appRoutes.accountEmail))} />
+                <Divider inset={64} />
+              </>
+            )}
+            <ListItem
+              icon="notifications-outline"
+              title="Notification settings"
+              onPress={() => router.push(href(mode === 'seller' ? sellerRoutes.notificationSettings : appRoutes.accountNotifications))}
+            />
+            <Divider inset={64} />
+            <ListItem icon="trash-outline" title="Delete my account" tone="danger" onPress={() => router.push(href(appRoutes.accountDelete))} />
+          </Section>
+        </>
+      ) : null}
+
       {/* Mode switch */}
       <SectionTitle>Mode</SectionTitle>
       <Card style={s.modeCard}>
@@ -153,7 +201,7 @@ export function AccountScreen({ mode }: { mode: Role }) {
         </Text>
       </Card>
 
-      {/* Help & information — pages of the website, opened in the browser */}
+      {/* Help & information — FAQ and contact are app screens; the rest are pages of the website */}
       <SectionTitle>Help and information</SectionTitle>
       <Section>
         {whatsapp ? (
@@ -176,9 +224,9 @@ export function AccountScreen({ mode }: { mode: Role }) {
         ) : null}
         <ListItem icon="shield-checkmark-outline" title="Buyer guarantee" trailing="external" onPress={() => void openWeb(webUrl('buyer', '/guarantee'))} />
         <Divider inset={64} />
-        <ListItem icon="help-circle-outline" title="Questions and answers" trailing="external" onPress={() => void openWeb(webUrl('buyer', '/faq'))} />
+        <ListItem icon="help-circle-outline" title="Questions and answers" onPress={() => router.push(href(appRoutes.faq))} />
         <Divider inset={64} />
-        <ListItem icon="mail-outline" title="Contact us" trailing="external" onPress={() => void openWeb(webUrl('buyer', '/contact'))} />
+        <ListItem icon="mail-outline" title="Contact us" onPress={() => router.push(href(appRoutes.help))} />
         <Divider inset={64} />
         <ListItem icon="document-text-outline" title="Privacy policy" trailing="external" onPress={() => void openWeb(webUrl('buyer', '/privacy'))} />
         <Divider inset={64} />

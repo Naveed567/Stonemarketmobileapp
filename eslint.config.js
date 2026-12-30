@@ -20,6 +20,11 @@ module.exports = defineConfig([
     },
   },
   {
+    // Node tools, not app code.
+    files: ['scripts/**/*.cjs'],
+    languageOptions: { globals: { __dirname: 'readonly', process: 'readonly', require: 'readonly', module: 'readonly', console: 'readonly' } },
+  },
+  {
     files: ['src/ui/Text.tsx', 'src/ui/Icon.tsx'],
     rules: { 'no-restricted-imports': 'off' },
   },

@@ -18,8 +18,13 @@ export const useTabScreenOptions = (): TabScreenOptions => {
     tabBarStyle: { backgroundColor: t.colors.surface, borderTopColor: t.colors.line, borderTopWidth: 1, elevation: 0 },
     tabBarItemStyle: { paddingTop: 4 },
     sceneStyle: { backgroundColor: t.colors.page },
+    tabBarBadgeStyle: { backgroundColor: t.colors.brand, color: t.colors.surface, fontFamily: t.fonts.semibold, fontSize: 10 },
   };
 };
+
+/** Unread badge of a tab (the tab whose screen carries the bell): nothing at 0, "99+" past 99. */
+export const tabBadge = (count: number): { tabBarBadge?: string; tabBarAccessibilityLabel?: string } =>
+  count > 0 ? { tabBarBadge: count > 99 ? '99+' : String(count) } : {};
 
 /** Outline icon when idle, filled when the tab is active. */
 export const tabIcon = (idle: IconName, active: IconName) =>

@@ -1,8 +1,9 @@
 import { Redirect, Tabs } from 'expo-router';
 
 import { href } from '@/navigation/links';
+import { useUnreadNotifications } from '@/features/notifications';
 import { appRoutes } from '@/navigation/route-map';
-import { tabIcon, useTabScreenOptions } from '@/navigation/tab-options';
+import { tabBadge, tabIcon, useTabScreenOptions } from '@/navigation/tab-options';
 import { useMode, useSession, useSessionStore } from '@/session';
 
 /**
@@ -14,6 +15,7 @@ export default function BuyerLayout() {
   const welcomed = useSessionStore((s) => s.welcomed);
   const mode = useMode();
   const sellerSession = useSession('seller');
+  const unread = useUnreadNotifications('buyer');
 
   if (!welcomed) return <Redirect href={href(appRoutes.welcome)} />;
   // The app was left in Seller mode: open on the seller side.
@@ -21,7 +23,7 @@ export default function BuyerLayout() {
 
   return (
     <Tabs screenOptions={options}>
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline', 'home') }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline', 'home'), ...tabBadge(unread) }} />
       <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: tabIcon('search-outline', 'search') }} />
       <Tabs.Screen name="saved" options={{ title: 'Saved', tabBarIcon: tabIcon('heart-outline', 'heart') }} />
       <Tabs.Screen name="inquiries" options={{ title: 'Inquiries', tabBarIcon: tabIcon('chatbubbles-outline', 'chatbubbles') }} />

@@ -15,6 +15,13 @@ export const MACHINERY_CATEGORIES = [
   "quarry", "hand_held", "plant",
 ] as const;
 export type MachineryCategory = (typeof MACHINERY_CATEGORIES)[number];
+/** URL segment of a category: hyphens, never the raw key (`hand_held` → `hand-held`). */
+export const machineryCategorySlug = (c: MachineryCategory | string): string => c.replace(/_/g, "-");
+/** Category for a URL segment — the hyphen slug or the raw key (old links); null when it is not a category. */
+export const machineryCategoryFromSlug = (s: string): MachineryCategory | null => {
+  const key = s.replace(/-/g, "_");
+  return (MACHINERY_CATEGORIES as readonly string[]).includes(key) ? (key as MachineryCategory) : null;
+};
 
 export const MACHINERY_CATEGORY_LABELS: Record<MachineryCategory, string> = {
   cutting: "Cutting machines",

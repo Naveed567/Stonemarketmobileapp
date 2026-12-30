@@ -117,6 +117,34 @@ files (no Node, DOM or React imports) may be added — the script refuses others
   `usePullToRefresh` + `AppRefreshControl`; feedback = `showToast`; haptics from `@/lib/haptics`.
 - Every component appears in `features/dev/GalleryScreen.tsx` — add new ones there.
 
+## Buyer side (M2) — where things live and what to build from
+- Buyer features added in M2 live under `src/features/buyer/<feature>/` (seller ones under
+  `src/features/seller/`); the M1 folders `features/listings` and `features/catalog` stay. Role-agnostic
+  account editing is in `src/features/account/`, notifications in `src/features/notifications/`.
+- **Buyer kit** — import from `@/features/buyer/kit`:
+  `StackHeader` (+ `useGoBack`) header of every pushed screen (`<Screen header={<StackHeader title="…" />}>`);
+  `VerticalGate vertical="machinery|blocks|furniture|services|supplies"` wraps EVERY screen of a section
+  (flag off → "not available"); `NotAvailable`;
+  `usePagedFeed(key, (page, signal) => api.get(...))` + `useFeedItems(data, pick, keyOf)` + `FeedList`
+  (FlashList with skeletons, infinite scroll, pull to refresh, empty / error + retry; 1 or 2 columns);
+  `ThreadView` (message thread + composer; `closed` hides the composer);
+  `GuestFields` + `guestProblems` / `guestBody(signedIn, guest)` (name + phone of a signed-out buyer — never
+  send the honeypot field `website`);
+  `PhotoViewer` (full-screen pinch-zoom) — already inside `MediaCarousel` (`features/listings/components`),
+  which every section's detail screen reuses by mapping its media rows to `ListingMedia`;
+  `Section`, `SpecTable`, `SellerNote`, `TrustPoints`; `useTeamContact()` (WhatsApp / call to the StoneMarket
+  desk — the only contact a buyer ever gets); `formatDate` / `formatDateTime` / `formatStamp` (Pakistan time).
+- After any inquiry / RFQ / booking is sent: `router.replace(href(appRoutes.inquirySent({ ref, vertical, id,
+  guest, account, phone, title })))` — one confirmation screen for all sections (Q- number, guest →
+  "Create a password" / "Sign in").
+- Route files in `src/app/**` are one-line re-exports of a screen. Paths come from `appRoutes` only; the
+  buyer paths equal the buyer site's (`/inquiries/<id>`, `/orders`, `/bookings/<id>`, `/machinery/<slug>`,
+  `/services/<type>/<sub>/<city>` …) except: material pages `/marble` → `/categories/marble`, colour hubs
+  `/marble/white` → `/colour/marble/white`, city landings `/marble-in-lahore` → `/landing/marble-in-lahore`,
+  `/contact` → `/help`, account editing `/account/{profile,password,phone,email,notifications,delete}`.
+- A screen that needs an account renders `SignInPrompt` (`features/common/ComingSoon`) for guests — it
+  never redirects.
+
 ## How to
 - **Add a screen**: screen component in `src/features/<feature>/screens/`, a thin route file in
   `src/app/…` that renders it, a path in `appRoutes`, and (if it has a web URL) a `resolveLink` branch +
@@ -144,3 +172,72 @@ files (no Node, DOM or React imports) may be added — the script refuses others
 `npm run verify` (shared:check · typecheck · lint · test), `npx expo-doctor`, and
 `npx expo export --platform android` (then delete `dist/`). Gradle cannot run without a JDK: say so
 when a change touches native config, and re-run prebuild.
+
+## Seller side (M3) — how it is built
+
+Paths mirror the seller web app one to one (`features/seller/routes.ts`: `sellerRoutes.*` builds them,
+`sellerPathFor` maps web links and notification `route`s — tested against `MOBILE_ROUTES.seller`).
+
+```
+src/app/(seller)/_layout.tsx              seller session guard · starts the upload runtime
+src/app/(seller)/onboarding.tsx           the wizard (unverified sellers are held here)
+src/app/(seller)/dashboard/_layout.tsx    Stack · not verified → redirect to /onboarding
+src/app/(seller)/dashboard/(tabs)/        Dashboard · Listings · Inquiries · Orders · Account
+src/app/(seller)/dashboard/<section>/…    pushed screens: listings/new, listings/[id]/edit, furniture, machinery,
+                                          blocks, supplies (index + new?id=), inquiries/[id] (+ furniture/, supplies/),
+                                          orders/[id] (+ furniture/), services/…, reports, notifications,
+                                          settings/notifications, account/{profile,security,lines}
+src/features/seller/routes.ts · lines.ts · hooks.ts     paths · which lines show (pure) · useSeller / useSellerLines
+src/features/seller/kit/                  seller building blocks (import from '@/features/seller/kit')
+src/features/seller/<area>/               api.ts (hooks) · types.ts · model.ts (pure form ↔ payload, tested) · screens/
+src/features/media/                       pickers · photo upload with progress · resumable video uploads
+```
+
+- **Lines**: `useSellerLines()` → lines that are approved for the seller AND flag-on (furniture: every verified
+  seller while its flag is on). Every screen of a line is wrapped in `<LineGate line="machinery">` — it shows
+  "not on your account" / the line terms to accept (`POST /api/auth/line-terms`) / the children. Never render a
+  line's entry point without `has(key)`.
+- **Kit** (`features/seller/kit`): `StackHeader` (pushed-screen header with Back), `Section` + `KeyValue`,
+  `ChoiceChips` / `MultiChips` / `CheckRow` / `SwitchRow`, `ItemCard` (list row with status, price, views ·
+  inquiries), `TabChips`, `StatTile`, `ActionSheet`, `QueryView` (skeleton → error + retry → content; cached data
+  stays visible offline) with `ListSkeleton` / `FormSkeleton`, `Thread` (bubbles + composer) and `Timeline`,
+  `LineGate`, `useUnsavedGuard(dirty)`, `sharePublicLink(path, title)` (`?utm_source=seller`), status metas
+  (`listingStatusMeta`, `inquiryStatusMeta`, `orderStatusMeta`, `LISTING_TABS`, `countByListingTab`,
+  `matchesSearch`, `EDIT_LIVE_WARNING`) and formatters (`formatDate`, `formatDateTime`, `timeAgo`, `formatMoney`,
+  `formatCount`, `toInt`, `toNumber`, `numText`, `textOrNull`, `labelize`). Dates show Pakistan time.
+- **A list screen** = `<Screen mode="fixed" edges={['top']} header={<StackHeader … />}>` + `TabChips` + search
+  `Input` + `FlashList` of `ItemCard`s with `refreshing` / `onRefresh` from `usePullToRefresh`, `EmptyState` with
+  the "add" action, an `ActionSheet` per row (edit, share link when live, archive / sold / delete as the API allows,
+  each destructive one behind an `Alert`).
+- **A form screen** = `<Screen mode="form" header={<StackHeader … />} footer={<save / submit buttons>}>`, local
+  `useState` form model, a pure `model.ts` next to it: `emptyForm()`, `formFromRow(row)`, `validate(form)` →
+  field errors, `payloadOf(form)` → the API body — with a jest test that round-trips against the shared rules.
+  `useUnsavedGuard(dirty)`; "Save draft" and "Submit for review" are separate buttons; editing a live row shows
+  `EDIT_LIVE_WARNING` first; a rejected row shows its reason on top. Options, labels, limits and price text come
+  from `@shared/*` only.
+- **Media**: `<MediaEditor target="machinery" itemId={id} media={row.media} onChanged={refetch}
+  ensureItem={saveDraftAndReturnId} videoRequired />`. Targets (`features/media/targets.ts`): stone, furniture,
+  machinery, blocks, supplies, services-item, services-intro — routes, photo / video limits per section. Photos:
+  camera or gallery (multi-select), JPEG quality 0.8 from the picker (the API re-encodes to ≤ 2400 px and strips
+  EXIF), one multipart request per file with progress (`uploadImageFile`, expo-file-system upload task).
+  Video: picked or recorded → `videoRejection(kind, …)` (limits from `@shared/media-limits`) → `enqueueVideo` →
+  TUS to Bunny (`tus-js-client`, resume keyed on the video SESSION — `tusFingerprint`) → `video-complete` →
+  the item query polls (`refetchInterval: mediaIsSettling(media) ? MEDIA_POLL_MS : false`). The queue is a
+  module-level store (`video-uploads.ts`) driven by the pure machine in `upload-machine.ts`: one upload at a time,
+  pause / resume / retry / cancel, survives leaving the screen, restored after an app restart (paused → resumes;
+  expired session → failed). Uploads do not run while the app is suspended. No API has a reorder route; only
+  stone has "set cover".
+- **Queries**: keys start with `privateKey('seller', …)`; `auth: 'seller'` on every call. Mutations invalidate
+  by prefix. Lists are capped, not paged (the API returns up to 100–200 rows).
+- **Never** show a buyer's name / phone in seller screens unless the API reveals it (services booking from
+  `assigned`). Copy says "seller", never "dealer".
+
+## graphify
+
+Code knowledge graph (AST only, built locally, no API cost) in `graphify-out/` — not committed.
+
+Rules (to save tokens):
+- Do NOT read `graphify-out/GRAPH_REPORT.md` in full (it is ~10–15k tokens). For "where is X / what calls Y / how does X relate to Y", run `graphify query "<question>" --budget 800`, `graphify path "<A>" "<B>"` or `graphify explain "<symbol>"` first, then open only the files it points to.
+- Subagents: give them the same rule instead of letting them sweep the tree.
+- The post-commit hook rebuilds the graph after each commit; after big uncommitted changes run `graphify update .` (no LLM).
+- Private data is excluded via `.graphifyignore` (never index `sm-export-*`).

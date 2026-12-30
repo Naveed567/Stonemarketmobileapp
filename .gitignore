@@ -60,3 +60,6 @@ Thumbs.db
 
 # local tooling
 .claude/
+
+# graphify knowledge graph (local)
+graphify-out/

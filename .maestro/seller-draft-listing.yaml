@@ -1,0 +1,35 @@
+# Seller: sign in → Listings → new stone listing → fill the first fields → save a draft.
+# Photo / video upload is not driven here (system pickers differ per phone) — check it by hand.
+appId: pk.stonemarket.app
+env:
+  SM_SELLER_PHONE: ${SM_SELLER_PHONE}
+  SM_SELLER_PASSWORD: ${SM_SELLER_PASSWORD}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Seller sign in"
+- assertVisible: "Welcome back"
+- tapOn: "Phone number"
+- inputText: ${SM_SELLER_PHONE}
+- tapOn: "Password"
+- inputText: ${SM_SELLER_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Dashboard"
+    timeout: 15000
+- tapOn: "Listings"
+- assertVisible: "Listings"
+- tapOn: "Add.*"
+- extendedWaitUntil:
+    visible: "What are you selling\\?"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Listing title"
+- tapOn: "Listing title"
+- inputText: "Maestro test listing - please ignore"
+- hideKeyboard
+- tapOn: "Save draft"
+- extendedWaitUntil:
+    visible: ".*[Dd]raft.*"
+    timeout: 15000

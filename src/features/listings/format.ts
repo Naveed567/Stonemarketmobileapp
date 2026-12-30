@@ -3,7 +3,9 @@
  * (`apps/user-ui/src/utils/format.ts`), built on the shared helpers. Prices are
  * shown in the listing's own currency; the app never converts.
  */
+import { breadcrumb, matchListing } from '@shared/catalog-schema';
 import { PRODUCT_RULES, PRODUCT_TYPE_LABELS, priceUnitText, productTypeOf } from '@shared/listing-schema';
+import { stoneSlug } from '@shared/stone-schema';
 
 import type { ListingMedia, PublicListing } from './types';
 
@@ -108,3 +110,55 @@ export const timeAgo = (iso: string, now: number = Date.now()): string => {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 };
+
+/* ───────────── detail-page lines (the buyer site's listing page) ───────────── */
+
+export interface TrailCrumb {
+  label: string;
+  /** Catalogue node slug — the app opens it at `appRoutes.category(slug)`. */
+  slug: string;
+}
+
+/**
+ * The catalogue trail above a stone listing's title — a port of the buyer
+ * site's `stoneListingTrail` (`utils/catalog.ts`): the deepest product node
+ * ("Stone products › Pavers") when the listing is a product type with its own
+ * node, else the material path ("Natural stone › Marble"). Stone nodes only.
+ */
+export const stoneListingTrail = (listing: { stoneCategory?: string | null; productType?: string | null; form?: string | null }): TrailCrumb[] => {
+  const keys = matchListing('stone', listing);
+  const depth = (key: string) => breadcrumb(key).length;
+  const pick = (group: string) => keys.filter((k) => k !== group && breadcrumb(k)[0]?.key === group).sort((a, b) => depth(b) - depth(a))[0];
+  const key = pick('stone_products') ?? pick('natural_stone') ?? pick('engineered_stone');
+  if (!key) return [];
+  return breadcrumb(key).map((n) => ({ label: n.shortLabel ?? n.label, slug: n.slug }));
+};
+
+/** The hub a listing is filed under ("Marble Chips" for loose material) and the slug the API resolves to its canonical hub. */
+export const listingHub = (listing: Pick<PublicListing, 'hubName' | 'stoneName'>): { name: string; slug: string } => {
+  const name = listing.hubName?.trim() || listing.stoneName;
+  return { name, slug: stoneSlug(name) };
+};
+
+/** "Imported from Italy" · "Quarried in Ziarat" — null when the seller gave neither. */
+export const originLine = (listing: Pick<PublicListing, 'originType' | 'originCountry' | 'originCity'>): string | null => {
+  if (listing.originType === 'imported') return listing.originCountry ? `Imported from ${listing.originCountry}` : null;
+  return listing.originCity ? `Quarried in ${listing.originCity}` : null;
+};
+
+/** Heading of the applications list: loose material is "Used for", everything else "Suitable for". */
+export const usesHeading = (listing: Pick<PublicListing, 'productType' | 'form'>): string =>
+  PRODUCT_RULES[productTypeOf(listing)].uses === 'chips' ? 'Used for' : 'Suitable for';
+
+/** Share-sheet title — the buyer site's: "Ziarat White — Lahore | StoneMarket". */
+export const shareTitle = (listing: Pick<PublicListing, 'stoneName' | 'city'>): string => `${listing.stoneName} — ${listing.city} | StoneMarket`;
+
+/**
+ * WhatsApp text to the StoneMarket desk from a listing: the site's opening
+ * line plus which listing it is about (the desk matches it by the SM- ref).
+ */
+export const listingWhatsAppText = (listing: Pick<PublicListing, 'title' | 'refNumber'>): string =>
+  `Assalam o alaikum, I want to ask about stone on StoneMarket: ${listing.title}${listing.refNumber ? ` (${listing.refNumber})` : ''}`;
+
+/** The first video of a listing (reels and the "Watch in Reels" link play this one). */
+export const firstVideo = (listing: Pick<PublicListing, 'media'>): ListingMedia | null => listing.media?.find((m) => m.type === 'video' && !!m.url) ?? null;

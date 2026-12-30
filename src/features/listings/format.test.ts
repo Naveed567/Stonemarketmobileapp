@@ -2,7 +2,25 @@ import { stoneCategoryChips, localCatalogTree } from '@/features/catalog/chips';
 import { isNoPasswordYet, isPhoneTaken, nameProblem, newPasswordProblem, otpProblem } from '@/features/auth/validation';
 import type { CatalogTreeNode } from '@shared/catalog-schema';
 
-import { formatListingPrice, groupThousands, hasVideo, isPriceOnRequest, listingSpecs, orderedMedia, priceUnitSuffix, productLabel, timeAgo, titleCase } from './format';
+import {
+  firstVideo,
+  formatListingPrice,
+  groupThousands,
+  hasVideo,
+  isPriceOnRequest,
+  listingHub,
+  listingSpecs,
+  listingWhatsAppText,
+  orderedMedia,
+  originLine,
+  priceUnitSuffix,
+  productLabel,
+  shareTitle,
+  stoneListingTrail,
+  timeAgo,
+  titleCase,
+  usesHeading,
+} from './format';
 import type { ListingMedia, PublicListing } from './types';
 
 const base: PublicListing = {
@@ -168,5 +186,58 @@ describe('auth form rules', () => {
     expect(isNoPasswordYet('No password set for this number yet — tap Sign up to create one')).toBe(true);
     expect(isNoPasswordYet('Incorrect phone number or password')).toBe(false);
     expect(isPhoneTaken('An account with this phone already exists')).toBe(true);
+  });
+});
+
+describe('stoneListingTrail (port of the buyer site)', () => {
+  const slugs = (l: Parameters<typeof stoneListingTrail>[0]) => stoneListingTrail(l).map((c) => c.slug);
+  it('the deepest product node wins', () => {
+    expect(stoneListingTrail({ stoneCategory: 'marble', productType: 'slab', form: 'slab' })).toEqual([
+      { label: 'Stone products', slug: 'stone-products' },
+      { label: 'Tiles & slabs', slug: 'tiles-and-slabs' },
+    ]);
+    expect(slugs({ stoneCategory: 'granite', productType: 'paver', form: 'finished_piece' })).toEqual(['stone-products', 'landscaping-paving', 'pavers-cobbles']);
+    expect(slugs({ stoneCategory: 'marble', productType: 'chips', form: 'finished_piece' })).toEqual(['stone-products', 'chips-powder-pebbles']);
+  });
+  it('old rows without a product type are read through their form', () => {
+    expect(slugs({ stoneCategory: 'granite', form: 'tile' })).toEqual(['stone-products', 'tiles-and-slabs']);
+  });
+  it('a type without a product node follows the material path', () => {
+    expect(slugs({ stoneCategory: 'marble', productType: 'block', form: 'block' })).toEqual(['natural-stone', 'marble']);
+  });
+  it('gives nothing when no node matches, and never leaves stone', () => {
+    expect(stoneListingTrail({ stoneCategory: 'other', productType: 'block', form: 'block' })).toEqual([]);
+    for (const type of ['slab', 'block', 'paver', 'chips', 'monument'])
+      for (const other of ['blocks', 'machinery', 'furniture', 'services', 'supplies']) expect(slugs({ stoneCategory: 'marble', productType: type, form: 'finished_piece' })).not.toContain(other);
+  });
+});
+
+describe('detail-page lines', () => {
+  it('files a listing under the hub the API names', () => {
+    expect(listingHub({ hubName: 'Marble Chips', stoneName: 'Amrid Green' })).toEqual({ name: 'Marble Chips', slug: 'marble-chips' });
+    expect(listingHub({ stoneName: 'Black & Gold Marble' })).toEqual({ name: 'Black & Gold Marble', slug: 'black-gold-marble' });
+  });
+  it('origin: imported shows the country only when the API sends it', () => {
+    expect(originLine({ originType: 'imported', originCountry: 'Italy', originCity: null })).toBe('Imported from Italy');
+    expect(originLine({ originType: 'imported', originCountry: null, originCity: null })).toBeNull();
+    expect(originLine({ originType: 'local', originCountry: null, originCity: 'Ziarat' })).toBe('Quarried in Ziarat');
+    expect(originLine({ originType: 'local', originCountry: null, originCity: null })).toBeNull();
+  });
+  it('uses heading follows the product type', () => {
+    expect(usesHeading({ productType: 'chips', form: 'finished_piece' })).toBe('Used for');
+    expect(usesHeading({ productType: 'slab', form: 'slab' })).toBe('Suitable for');
+  });
+  it('share title and WhatsApp text never carry a seller', () => {
+    expect(shareTitle(base)).toBe('Mosaic — Faisalabad | StoneMarket');
+    expect(listingWhatsAppText(base)).toBe('Assalam o alaikum, I want to ask about stone on StoneMarket: Mosaic Marble (SM-1572)');
+    expect(listingWhatsAppText({ title: 'Mosaic Marble', refNumber: null })).toBe('Assalam o alaikum, I want to ask about stone on StoneMarket: Mosaic Marble');
+  });
+  it('finds the first video', () => {
+    expect(firstVideo({ media: [] })).toBeNull();
+    const media = [
+      { id: 'a', type: 'image', url: 'https://x/a.jpg' },
+      { id: 'b', type: 'video', url: 'https://x/b.m3u8' },
+    ] as ListingMedia[];
+    expect(firstVideo({ media })?.id).toBe('b');
   });
 });

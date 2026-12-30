@@ -35,7 +35,7 @@ export const stoneSlug = (text: string): string =>
  */
 const SMALL_WORDS = new Set(["and", "of", "de", "with"]);
 export const displayCase = (name: string): string => {
-  const trimmed = name.trim();
+  const trimmed = name.trim().replace(/\s+/g, " "); // "Red and White  Granite" → one space
   if (/[A-Z]/.test(trimmed)) return trimmed;
   return trimmed
     .split(/\s+/)
@@ -95,7 +95,8 @@ export const stoneCitySlug = (city: string): string =>
   city.split("(")[0].trim().toLowerCase().replace(/\s+/g, "-");
 export const stoneHubPath = (slug: string): string => `/stone/${slug}`;
 export const stoneCityPath = (slug: string, city: string): string => `/stone/${slug}/${stoneCitySlug(city)}`;
-export const colourHubPath = (category: string, colour: StoneColour): string => `/${category}/${colour}`;
+/** `/marble/white`; multi-word categories use the hyphen slug (`/sintered-stone/white`). */
+export const colourHubPath = (category: string, colour: StoneColour): string => `/${category.replace(/_/g, "-")}/${colour}`;
 
 export const STONE_PROFILE_LIMITS = {
   name: 80, intro: 6000, aliases: 60, sections: 12, sectionLabel: 40, faq: 10, faqQ: 200, faqA: 1500, related: 8,

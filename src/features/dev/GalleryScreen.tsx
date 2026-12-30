@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ApiError } from '@/api';
 import { ListingCard, ListingCardSkeleton } from '@/features/listings/components/ListingCard';
-import type { PublicListing } from '@/features/listings/types';
 import type { PhoneKind } from '@/lib/phone';
 import { href } from '@/navigation/links';
 import { appRoutes } from '@/navigation/route-map';
@@ -38,35 +37,22 @@ import {
   useCountdown,
 } from '@/ui';
 
+import { AccountSection } from './gallery/AccountSection';
+import { BuyerCatalogueSection } from './gallery/BuyerCatalogueSection';
+import { BuyerKitSection } from './gallery/BuyerKitSection';
+import { BuyerSectionsSection } from './gallery/BuyerSectionsSection';
+import { Block } from './gallery/parts';
+import { SAMPLE_LISTING } from './gallery/samples';
+import { SellerKitSection } from './gallery/SellerKitSection';
+
 const VARIANTS: TextVariant[] = ['display', 'title', 'heading', 'subheading', 'body', 'bodyStrong', 'label', 'caption', 'overline'];
 const SWATCHES: (keyof ThemeColors)[] = ['page', 'surface', 'surfaceAlt', 'brand', 'brandDark', 'brandTint', 'ink', 'muted', 'subtle', 'line', 'danger', 'warning', 'success', 'info'];
 
-const SAMPLE: PublicListing = {
-  id: '000000000000000000000000',
-  refNumber: 'SM-1000',
-  title: 'Sample Ziarat White Marble',
-  description: null,
-  stoneCategory: 'marble',
-  stoneName: 'Ziarat White',
-  altNames: [],
-  originCity: null,
-  form: 'slab',
-  finish: 'polished',
-  priceAmount: 450,
-  priceUnit: 'per_sqft',
-  priceType: 'fixed',
-  thicknessMm: 18,
-  sizeDescription: null,
-  availableQuantity: null,
-  city: 'Rawalpindi',
-  status: 'active',
-  createdAt: '2026-01-01T00:00:00.000Z',
-  coverUrl: null,
-  media: [],
-  seller: { label: 'Verified seller — Rawalpindi' },
-};
-
-/** Hidden developer screen: every design-system component in one place. Open it from Account (development builds, or 7 taps on the version). */
+/**
+ * Hidden developer screen: every design-system component in one place, then the
+ * reusable feature components (sections in `./gallery`), all on static sample
+ * data. Open it from Account (development builds, or 7 taps on the version).
+ */
 export function GalleryScreen() {
   const t = useTheme();
   const s = useStyles();
@@ -206,7 +192,7 @@ export function GalleryScreen() {
         </View>
         <View style={s.cards}>
           <View style={s.cardCell}>
-            <ListingCard listing={SAMPLE} onPress={() => showToast({ message: 'Listing card pressed' })} />
+            <ListingCard listing={SAMPLE_LISTING} onPress={() => showToast({ message: 'Listing card pressed' })} />
           </View>
           <View style={s.cardCell}>
             <ListingCardSkeleton />
@@ -248,6 +234,12 @@ export function GalleryScreen() {
         </View>
       </Block>
 
+      <BuyerKitSection />
+      <BuyerCatalogueSection />
+      <BuyerSectionsSection />
+      <SellerKitSection />
+      <AccountSection />
+
       <Sheet
         visible={sheet}
         onClose={() => setSheet(false)}
@@ -261,23 +253,10 @@ export function GalleryScreen() {
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  const s = useStyles();
-  return (
-    <View style={s.block}>
-      <Text variant="overline" color="brand">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: t.layout.screenPadding, paddingVertical: t.spacing.sm },
   barSpacer: { width: 44 },
   content: { gap: t.spacing.xxl, paddingTop: t.spacing.md },
-  block: { gap: t.spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.spacing.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm, alignItems: 'center' },
   swatch: { alignItems: 'center', gap: 4, width: 72 },

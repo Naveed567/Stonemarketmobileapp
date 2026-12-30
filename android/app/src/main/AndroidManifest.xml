@@ -41,11 +41,39 @@
         <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/inquiries"/>
         <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/search"/>
         <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/saved"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/orders"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/bookings"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/reels"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/notifications"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/review"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/categories"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/rate-list"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/calculator"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/faq"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/machinery"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/blocks"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/furniture"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/supplies"/>
+        <data android:scheme="https" android:host="stonemarket.pk" android:pathPrefix="/services"/>
         <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/listing/"/>
         <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/stone/"/>
         <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/inquiries"/>
         <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/search"/>
         <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/saved"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/orders"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/bookings"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/reels"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/notifications"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/review"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/categories"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/rate-list"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/calculator"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/faq"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/machinery"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/blocks"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/furniture"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/supplies"/>
+        <data android:scheme="https" android:host="www.stonemarket.pk" android:pathPrefix="/services"/>
         <data android:scheme="https" android:host="seller.stonemarket.pk" android:pathPrefix="/dashboard"/>
         <data android:scheme="https" android:host="seller.stonemarket.pk" android:pathPrefix="/onboarding"/>
         <category android:name="android.intent.category.BROWSABLE"/>

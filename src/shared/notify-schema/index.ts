@@ -18,7 +18,7 @@
 export const NOTIFY_AUDIENCES = ["admin", "seller", "buyer"] as const;
 export type NotifyAudience = (typeof NOTIFY_AUDIENCES)[number];
 
-export const NOTIFY_GROUPS = ["Leads", "Listings", "Sellers", "Orders", "Reviews", "Services", "Account", "System"] as const;
+export const NOTIFY_GROUPS = ["Leads", "Listings", "Sellers", "Orders", "Reviews", "Community", "Services", "Account", "System"] as const;
 export type NotifyGroup = (typeof NOTIFY_GROUPS)[number];
 
 export const NOTIFY_CHANNELS = ["inApp", "email", "sms"] as const;
@@ -383,6 +383,19 @@ export const NOTIFY_EVENTS: readonly NotifyEventDef[] = [
       title: `New review: ${"★".repeat(Math.max(0, Math.min(5, Number(p.rating) || 0)))} from ${clip(p.reviewerName, 60) || "a buyer"}`,
       body: clip(p.snippet, 140),
       link: "/dashboard/reviews",
+    }),
+  },
+  {
+    key: "community_reported",
+    label: "Community content reported",
+    description: "A post or comment in the community was reported for the first time, or hidden after several reports.",
+    audience: "admin",
+    group: "Community",
+    defaults: on(true, false, false),
+    render: (p) => ({
+      title: `${p.hidden ? "Hidden after several reports" : "Reported"} in c/${clip(p.community, 40)}`,
+      body: refTitle(p.reason, clip(p.snippet, 120)),
+      link: "/dashboard/community",
     }),
   },
   {

@@ -13,11 +13,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { persistQueryCache } from '@/api/persist';
 import { queryClient, setupQueryRuntime } from '@/api/query-client';
+import { env } from '@/config/env';
 import { useUpdateState } from '@/config/hooks';
 import { AppErrorBoundary, CrashScreen } from '@/features/common/AppErrorBoundary';
 import { UpdateRequiredScreen } from '@/features/common/UpdateRequiredScreen';
 import { useCityStore } from '@/features/listings/city-store';
+import { NotificationsRuntime } from '@/features/notifications';
+import { installGlobalErrorReporting } from '@/lib/global-errors';
 import { reportError } from '@/lib/logger';
 import { bootstrapApp, useSessionStore } from '@/session';
 import { useTheme } from '@/theme';
@@ -25,6 +29,7 @@ import { OfflineBanner, ToastHost } from '@/ui';
 
 // The splash screen stays up until fonts and the stored session are ready.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+installGlobalErrorReporting();
 
 /** Route-level errors (a screen that throws while rendering). */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -48,7 +53,11 @@ export default function RootLayout() {
     const stopQueryRuntime = setupQueryRuntime();
     bootstrapApp().catch((e) => reportError(e, { where: 'bootstrap' }));
     void useCityStore.getState().hydrate();
-    return stopQueryRuntime;
+    const stopPersist = persistQueryCache(queryClient, env.appVersion);
+    return () => {
+      stopPersist();
+      stopQueryRuntime();
+    };
   }, []);
 
   // A font that fails to load must not block the app — system fonts take over.
@@ -69,6 +78,7 @@ export default function RootLayout() {
               <OfflineBanner />
               <AppGate />
               <ToastHost />
+              <NotificationsRuntime />
             </QueryClientProvider>
           </KeyboardProvider>
         </SafeAreaProvider>

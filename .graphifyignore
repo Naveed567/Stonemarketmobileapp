@@ -1,0 +1,11 @@
+# graphify: code only — skip build output, generated native project and images
+.expo/
+android/
+dist/
+graphify-out/
+.vscode/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ico

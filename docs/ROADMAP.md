@@ -21,9 +21,21 @@ on a real Android phone.
 | Account (both modes): profile summary, mode switch, sign in / out, support WhatsApp, legal links | real (read-only — no editing yet) |
 | Seller dashboard: verification / onboarding state from the API | real (status only) |
 | Seller onboarding | status + checklist; the steps themselves open the web wizard |
-| Buyer Saved, Inquiries; Seller Listings, Inquiries, Orders | placeholders with a link to the website |
+| Buyer Saved, Inquiries; Seller Listings, Inquiries, Orders | replaced by the real screens in M2 / M3 |
 
-## M2 — Buyer
+## M2 — Buyer (built — not yet run on a phone)
+
+State: every item below has its screens, routes and tested pure logic; `npm run verify` and the Android bundle
+pass. Nothing has been exercised on a device or against the live API yet. Open points:
+
+- Chat threads are text only: an attachment sent from the web shows as its preview line; sending files is not built.
+- Search has no "origin" filter (the stone search API has none). `suggest_click`, `rec_impression` and `rec_click`
+  events are not sent (`AppEventName` lacks them).
+- Reels autoplay on Wi-Fi only (no data-saver setting exists); taste is kept for the app session only.
+- No date picker in `@/ui`: a booking date is a list of the next 60 days.
+- Calculator: "Share estimate" replaces the web print; Help shows no email / address (not in the remote config).
+- Home extras still missing: premium showcase strip. Item 11 (Google sign-in) not started.
+
 
 Goal: a buyer never needs the website to find stone, ask about it and follow the answer.
 
@@ -56,7 +68,19 @@ Goal: a buyer never needs the website to find stone, ask about it and follow the
     calculator (`/api/listings/calculator`), reviews; FAQ / About / Guarantee / Privacy in an in-app browser.
 11. Google sign-in (ID token for the WEB client id). No Facebook / Apple until the server has Apple sign-in.
 
-## M3 — Seller
+## M3 — Seller (built — not yet run on a phone)
+
+State: every item below has its screens, routes and tested pure logic. Open points:
+
+- Stone form is one scrolling page with the web step titles, not a five-step wizard; brand / city are plain inputs;
+  no preview screen, photo reorder, video trim or cover-frame picker.
+- Threads are text only (the kit `Thread` has no attachments, read ticks or scroll-to-newest).
+- Machinery / blocks leads: the API has no seller route — the screens show per-listing counts.
+- Supplies has reorder / set-cover routes in the API that `features/media/targets.ts` does not wire yet.
+- Reports: fixed periods only (no custom range), no CSV export; the chart is drawn with plain views.
+- Dashboard tiles count stone + furniture leads / orders only.
+- Onboarding: phone input is Pakistan / international only; no live stream on the screen (60 s poll).
+
 
 Goal: a seller can run the account from the phone; the camera is the reason to use the app.
 
@@ -80,21 +104,32 @@ Goal: a seller can run the account from the phone; the camera is the reason to u
    table.
 8. **Account** — profile with locked fields, product-line requests, notification settings + quiet hours.
 
-## M4 — Notifications, links, polish, store readiness
+## M4 — Notifications, links, polish, store readiness (code part built — not yet run on a phone)
 
-1. **In-app notifications** — bell + list for both modes (`/api/notifications`), SSE stream while in the
-   foreground (react-native-sse, `revoke` handling, 60 s polling fallback), unread badges on tabs.
-2. **Push** — permission prompt at a sensible moment, Android channel `default`, register the Expo token
-   after every sign-in / new token / app start, open `data.route` on tap (`mobileRouteFor`), remove the
-   token on sign-out. Needs an EAS project id + FCM credentials and `FEATURE_PUSH` on the server.
-3. **App links** — publish `/.well-known/assetlinks.json` on stonemarket.pk, www and seller.stonemarket.pk
-   with the release key fingerprint (and `apple-app-site-association`); extend `resolveLink` as screens
-   arrive.
-4. **Polish** — offline cache persisted to disk for the feed, image prefetch, list performance pass on a
-   low-end phone, accessibility pass (TalkBack, font scaling, contrast), optional Urdu, dark theme.
-5. **Quality** — crash reporting behind `reportError`, component tests for the forms, Maestro flows for
-   sign-in → inquiry and create-listing → upload.
+| Item | State |
+| --- | --- |
+| In-app notifications: bell, inbox, SSE stream, 60 s poll | built (M2) |
+| Unread badge on the Home / Dashboard tab | built |
+| Push: permission, channel `default`, token registration, tap → screen + mark read, token sent on sign-out | built (`features/notifications/push.ts`, `PushTapHandler`); **does nothing until `EAS_PROJECT_ID` is set**, FCM credentials are uploaded to EAS and the API has `FEATURE_PUSH` on |
+| App links: intent filters for every buyer section + seller paths | built (`app.config.ts`, `android/` regenerated); **links still open the browser until `assetlinks.json` is published** |
+| Offline: public query data (feed, catalogue, config, sections) kept on disk for 24 h | built (`src/api/persist.ts`); account data is never written |
+| Uncaught errors → `reportError` | built (`src/lib/global-errors.ts`); **no crash service connected** — plug one in with `setErrorSink` |
+| Maestro flows (buyer sign-in → inquiry, seller draft listing) | written (`.maestro/`), never run |
+
+Still open — each needs a decision, an account or a phone:
+
+1. **EAS project** — run `eas init`, put the id in `.env` / EAS env as `EAS_PROJECT_ID`, upload the FCM v1 key
+   (`eas credentials`), turn `FEATURE_PUSH` on in the API.
+2. **`assetlinks.json`** on stonemarket.pk, www and seller.stonemarket.pk: package `pk.stonemarket.app` + the SHA-256
+   of the release key (`eas credentials` shows it; with Play App Signing use the Play Console value). iOS:
+   `apple-app-site-association`. Root-level pages (`/marble`, `/marble-in-lahore`) are not in the intent filter —
+   they stay in the browser.
+3. **Crash reporting** — pick a service (Sentry is the usual one with Expo); it adds a native package and a DSN.
+4. **Polish on a phone** — list performance on a low-end phone, TalkBack, font scaling, contrast; image prefetch;
+   optional Urdu; dark theme.
+5. **Tests** — component tests for the forms (needs `@testing-library/react-native`); run and fix the Maestro flows.
 6. **Store readiness** — release signing (EAS-managed key), version policy with `minVersion` in the config,
    Play Console listing, screenshots, data-safety form (phone number, photos / videos, app activity),
-   privacy policy URL, account deletion path, closed test track, then production. iOS: Apple developer
-   account, Apple sign-in if any social login ships, TestFlight.
+   privacy policy URL, account deletion path (in the app: Account → Delete my account), closed test track, then
+   production. iOS: Apple developer account, Apple sign-in if any social login ships, TestFlight.
+7. **Gradle build** — `android/` was regenerated by prebuild but not compiled here (no JDK on this machine).

@@ -33,6 +33,13 @@ export const STONE_CATEGORIES = [
   "artificial_stone",
 ] as const;
 export type StoneCategory = (typeof STONE_CATEGORIES)[number];
+/** URL form of a category: hyphens (`sintered_stone` → `sintered-stone`); one-word keys unchanged. */
+export const stoneCategorySlug = (c: string): string => c.replace(/_/g, "-");
+/** Category for a URL segment (hyphen form; the raw key is accepted too); null when it is not one. */
+export const stoneCategoryFromSlug = (s: string): StoneCategory | null => {
+  const key = s.replace(/-/g, "_");
+  return (STONE_CATEGORIES as readonly string[]).includes(key) ? (key as StoneCategory) : null;
+};
 
 /** Human label per category (forms, admin lists, catalogue). */
 export const STONE_CATEGORY_LABELS: Record<StoneCategory, string> = {
@@ -236,14 +243,23 @@ const slugifyPath = (text: string): string =>
     .slice(0, 60)
     .replace(/-+$/, "");
 
-const listingDisplayName = (l: { stoneName: string; stoneCategory: string }): string => {
+/** Port of the buyer site's listingDisplayName (apps/user-ui/src/utils/seo.ts) — only the slug words matter here. */
+const PATH_FORM_TYPES = ["slab", "tile", "block", "finished_piece"];
+const listingDisplayName = (l: { stoneName: string; stoneCategory: string; productType?: string | null; form?: string | null }): string => {
   const name = l.stoneName.trim();
   const category = l.stoneCategory.replace(/_/g, " ");
-  if (name.toLowerCase().endsWith(category.toLowerCase())) return name;
-  return `${name} ${category.charAt(0).toUpperCase()}${category.slice(1)}`;
+  const categoryTitle = category.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  const type = productTypeOf(l);
+  if (PATH_FORM_TYPES.includes(type)) {
+    if (name.toLowerCase().endsWith(category.toLowerCase())) return name;
+    return `${name} ${categoryTitle}`;
+  }
+  const withCategory = name.toLowerCase().includes(category.toLowerCase()) ? name : `${name} ${categoryTitle}`;
+  const label = productTypeTitleWord(type);
+  return withCategory.toLowerCase().includes(label.toLowerCase()) ? withCategory : `${withCategory} ${label}`;
 };
 
-export const publicListingPath = (l: { id: string; stoneName: string; stoneCategory: string; city: string }): string => {
+export const publicListingPath = (l: { id: string; stoneName: string; stoneCategory: string; city: string; productType?: string | null; form?: string | null }): string => {
   const words = slugifyPath(`${listingDisplayName(l)} ${l.city}`);
   return `/listing/${words ? `${words}-` : ""}${l.id}`;
 };

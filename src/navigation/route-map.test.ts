@@ -48,22 +48,85 @@ describe('resolveLink — buyer site', () => {
   it('keeps the search query', () => {
     expect(resolveLink('https://stonemarket.pk/search?q=onyx&city=Lahore')).toEqual({ path: '/search?q=onyx&city=Lahore', mode: 'buyer' });
   });
-  it('sends a stone hub to a search until the hub screen exists', () => {
-    expect(resolveLink('https://stonemarket.pk/stone/ziarat-white-marble')).toEqual({ path: '/search?q=ziarat%20white%20marble', mode: 'buyer' });
-    expect(resolveLink('https://stonemarket.pk/stone/ziarat-white-marble/lahore')?.path).toBe('/search?q=ziarat%20white%20marble');
+  it('opens stone hubs and stone × city pages', () => {
+    expect(resolveLink('https://stonemarket.pk/stone/ziarat-white-marble')).toEqual({ path: '/stone/ziarat-white-marble', mode: 'buyer' });
+    expect(resolveLink('https://stonemarket.pk/stone/ziarat-white-marble/lahore')?.path).toBe('/stone/ziarat-white-marble/lahore');
   });
   it('maps account pages', () => {
     expect(resolveLink('https://stonemarket.pk/')).toEqual({ path: '/', mode: 'buyer' });
     expect(resolveLink('https://stonemarket.pk')).toEqual({ path: '/', mode: 'buyer' });
     expect(resolveLink('https://stonemarket.pk/saved')?.path).toBe('/saved');
-    expect(resolveLink(`https://stonemarket.pk/inquiries/${ID}`)?.path).toBe('/inquiries');
+    expect(resolveLink('https://stonemarket.pk/inquiries')?.path).toBe('/inquiries');
+    expect(resolveLink(`https://stonemarket.pk/inquiries/${ID}`)?.path).toBe(`/inquiries/${ID}`);
+    expect(resolveLink(`https://stonemarket.pk/inquiries/furniture/${ID}`)?.path).toBe(`/inquiries/furniture/${ID}`);
+    expect(resolveLink(`https://stonemarket.pk/inquiries/supplies/${ID}`)?.path).toBe(`/inquiries/supplies/${ID}`);
     expect(resolveLink('https://stonemarket.pk/inquiries/furniture/abc')?.path).toBe('/inquiries');
     expect(resolveLink('https://stonemarket.pk/profile')?.path).toBe('/account');
     expect(resolveLink('https://stonemarket.pk/login')).toEqual({ path: '/sign-in?role=buyer', mode: null });
     expect(resolveLink('https://stonemarket.pk/signup')).toEqual({ path: '/sign-up?role=buyer', mode: null });
   });
+  it('maps every buyer page that has a screen (M2)', () => {
+    const cases: [web: string, app: string][] = [
+      ['/orders', '/orders'],
+      ['/orders?vertical=furniture', '/orders?vertical=furniture'],
+      ['/bookings', '/bookings'],
+      [`/bookings/${ID}`, `/bookings/${ID}`],
+      ['/reels', '/reels'],
+      ['/reviews', '/reviews'],
+      ['/review/abcDEF123', '/review/abcDEF123'],
+      ['/categories', '/categories'],
+      ['/categories/pavers', '/categories/pavers'],
+      ['/natural-stone', '/categories/natural-stone'],
+      ['/marble', '/categories/marble'],
+      ['/sintered-stone', '/categories/sintered-stone'],
+      ['/marble/white', '/colour/marble/white'],
+      ['/marble-in-lahore', '/landing/marble-in-lahore'],
+      ['/sintered_stone-in-dera-ismail-khan', '/landing/sintered_stone-in-dera-ismail-khan'],
+      ['/rate-list', '/rate-list'],
+      ['/calculator', '/calculator'],
+      ['/faq', '/faq'],
+      ['/contact', '/help'],
+      ['/machinery', '/machinery'],
+      ['/machinery/cutting', '/machinery/cutting'],
+      ['/machinery/cutting/lahore', '/machinery/cutting/lahore'],
+      [`/machinery/bridge-saw-lahore-${ID}`, `/machinery/bridge-saw-lahore-${ID}`],
+      ['/blocks', '/blocks'],
+      ['/blocks?origin=abroad&country=IT', '/blocks?origin=abroad&country=IT'],
+      [`/blocks/white-carrara-${ID}`, `/blocks/white-carrara-${ID}`],
+      ['/import', '/blocks'],
+      [`/import/white-carrara-${ID}`, `/blocks/white-carrara-${ID}`],
+      ['/furniture', '/furniture'],
+      ['/furniture/dining-tables', '/furniture/dining-tables'],
+      ['/furniture/dining-tables/lahore', '/furniture/dining-tables/lahore'],
+      ['/supplies', '/supplies'],
+      [`/supplies/diamond-blade-lahore-${ID}`, `/supplies/diamond-blade-lahore-${ID}`],
+      ['/services', '/services'],
+      ['/services/book?fixer=abc', '/services/book?fixer=abc'],
+      ['/services/fixing-installation', '/services/fixing-installation'],
+      ['/services/fixing-installation/flooring', '/services/fixing-installation/flooring'],
+      ['/services/fixing-installation/flooring/lahore', '/services/fixing-installation/flooring/lahore'],
+      ['/signup?claim=1&phone=03001234567', '/sign-up?role=buyer&phone=03001234567'],
+    ];
+    for (const [web, app] of cases) expect([web, resolveLink(`https://stonemarket.pk${web}`)?.path]).toEqual([web, app]);
+  });
+  it('builds the same paths from appRoutes', () => {
+    expect(appRoutes.inquiryThread('stone', ID)).toBe(`/inquiries/${ID}`);
+    expect(appRoutes.inquiryThread('supplies', ID)).toBe(`/inquiries/supplies/${ID}`);
+    expect(appRoutes.order(ID)).toBe(`/orders/${ID}`);
+    expect(appRoutes.order(ID, 'furniture')).toBe(`/orders/${ID}?vertical=furniture`);
+    expect(appRoutes.machinery()).toBe('/machinery');
+    expect(appRoutes.machinery('cutting', 'lahore')).toBe('/machinery/cutting/lahore');
+    expect(appRoutes.services('fixing-installation', 'flooring', 'lahore')).toBe('/services/fixing-installation/flooring/lahore');
+    expect(appRoutes.serviceBook({ fixer: 'abc' })).toBe('/services/book?fixer=abc');
+    expect(appRoutes.inquirySent({ ref: 'Q-10001', vertical: 'stone', guest: '1', account: 'new', phone: '03001234567' })).toBe(
+      '/inquiry-sent?ref=Q-10001&vertical=stone&guest=1&account=new&phone=03001234567',
+    );
+    // every app path resolves to itself (notification routes, in-app links)
+    for (const path of [appRoutes.notifications, appRoutes.accountProfile, appRoutes.accountDelete, appRoutes.help, appRoutes.colourHub('marble', 'white'), appRoutes.cityLanding('marble-in-lahore'), appRoutes.machineryWanted, appRoutes.rateList])
+      expect(resolveLink(path)?.path).toBe(path);
+  });
   it('leaves pages without a screen to the browser', () => {
-    for (const path of ['/faq', '/rate-list', '/machinery', '/marble', '/marble/white', '/categories/pavers', '/listing', '/listing/a/b'])
+    for (const path of ['/about', '/guarantee', '/privacy', '/fixers/join', '/not-a-material', '/not-a-material/white', '/foo-in-lahore', '/listing', '/listing/a/b'])
       expect(resolveLink(`https://stonemarket.pk${path}`)).toBeNull();
   });
 });
@@ -72,12 +135,15 @@ describe('resolveLink — seller web app', () => {
   it('maps dashboard paths to the seller tabs', () => {
     expect(resolveLink('https://seller.stonemarket.pk/dashboard')).toEqual({ path: '/dashboard', mode: 'seller' });
     expect(resolveLink('https://seller.stonemarket.pk/')).toEqual({ path: '/dashboard', mode: 'seller' });
-    expect(resolveLink(`https://seller.stonemarket.pk/dashboard/listings/${ID}/edit`)).toEqual({ path: '/dashboard/listings', mode: 'seller' });
-    expect(resolveLink(`https://seller.stonemarket.pk/dashboard/inquiries/supplies/${ID}`)?.path).toBe('/dashboard/inquiries');
-    expect(resolveLink(`https://seller.stonemarket.pk/dashboard/orders/${ID}`)?.path).toBe('/dashboard/orders');
+    // M3: the app mirrors the seller web paths one to one (every row is tested in features/seller/routes.test.ts)
+    expect(resolveLink(`https://seller.stonemarket.pk/dashboard/listings/${ID}/edit`)).toEqual({ path: `/dashboard/listings/${ID}/edit`, mode: 'seller' });
+    expect(resolveLink(`https://seller.stonemarket.pk/dashboard/inquiries/supplies/${ID}`)?.path).toBe(`/dashboard/inquiries/supplies/${ID}`);
+    expect(resolveLink(`https://seller.stonemarket.pk/dashboard/orders/${ID}`)?.path).toBe(`/dashboard/orders/${ID}`);
     expect(resolveLink('https://seller.stonemarket.pk/dashboard/account')?.path).toBe('/dashboard/account');
-    expect(resolveLink('https://seller.stonemarket.pk/dashboard/reports')?.path).toBe('/dashboard');
-    expect(resolveLink('https://seller.stonemarket.pk/onboarding?step=documents')).toEqual({ path: '/onboarding', mode: 'seller' });
+    expect(resolveLink('https://seller.stonemarket.pk/dashboard/reports')?.path).toBe('/dashboard/reports');
+    expect(resolveLink('https://seller.stonemarket.pk/dashboard/machinery/new?id=abc')?.path).toBe('/dashboard/machinery/new?id=abc');
+    expect(resolveLink('https://seller.stonemarket.pk/dashboard/no-such-page')?.path).toBe('/dashboard');
+    expect(resolveLink('https://seller.stonemarket.pk/onboarding?step=documents')).toEqual({ path: '/onboarding?step=documents', mode: 'seller' });
   });
   it('maps the seller auth pages', () => {
     expect(resolveLink('https://seller.stonemarket.pk/login')).toEqual({ path: '/sign-in?role=seller', mode: null });
@@ -98,7 +164,7 @@ describe('resolveLink — app scheme, bare paths, strangers', () => {
   });
   it('accepts bare paths (in-app navigation, notification payloads)', () => {
     expect(resolveLink(`/listing/${ID}`)?.path).toBe(`/listing/${ID}`);
-    expect(resolveLink('/dashboard/inquiries/abc')).toEqual({ path: '/dashboard/inquiries', mode: 'seller' });
+    expect(resolveLink('/dashboard/inquiries/abc')).toEqual({ path: '/dashboard/inquiries/abc', mode: 'seller' });
     expect(resolveLink('/account')).toEqual({ path: '/account', mode: 'buyer' });
     expect(resolveLink('/dev/gallery')).toEqual({ path: '/dev/gallery', mode: null });
   });

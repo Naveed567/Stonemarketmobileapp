@@ -25,6 +25,10 @@ export interface ListingGridProps {
   onRefreshExtra?: () => Promise<unknown>;
   /** Do not fetch yet (search screen before anything is typed). */
   enabled?: boolean;
+  /** Shown under the last card once every result is on screen (search: "More in other cities"). */
+  footerExtra?: ReactElement | null;
+  /** Replaces the default empty state altogether. */
+  emptyComponent?: ReactElement | null;
 }
 
 const SKELETONS = Array.from({ length: 6 }, (_, i) => i);
@@ -35,7 +39,7 @@ const GAP = 12;
  * infinite scroll, pull to refresh, empty and error states. Used by Home and
  * Search; M2 reuses it for category and stone-hub screens.
  */
-export function ListingGrid({ filters, header, emptyTitle, emptyMessage, emptyActionLabel, onEmptyAction, onRefreshExtra, enabled = true }: ListingGridProps) {
+export function ListingGrid({ filters, header, emptyTitle, emptyMessage, emptyActionLabel, onEmptyAction, onRefreshExtra, enabled = true, footerExtra, emptyComponent }: ListingGridProps) {
   const t = useTheme();
   const s = useStyles();
   const router = useRouter();
@@ -56,9 +60,12 @@ export function ListingGrid({ filters, header, emptyTitle, emptyMessage, emptyAc
   ) : feed.isFetchNextPageError ? (
     <ErrorState error={feed.error} title="Could not load more" onRetry={() => void feed.fetchNextPage()} />
   ) : listings.length > 0 && !feed.hasNextPage ? (
-    <Text variant="caption" align="center" style={s.footer}>
-      You have seen every listing here.
-    </Text>
+    <View>
+      {footerExtra}
+      <Text variant="caption" align="center" style={s.footer}>
+        You have seen every listing here.
+      </Text>
+    </View>
   ) : null;
 
   const empty = !enabled ? null : feed.isPending ? (
@@ -71,6 +78,8 @@ export function ListingGrid({ filters, header, emptyTitle, emptyMessage, emptyAc
     </View>
   ) : feed.isError ? (
     <ErrorState error={feed.error} onRetry={() => void feed.refetch()} retrying={feed.isRefetching} />
+  ) : emptyComponent ? (
+    emptyComponent
   ) : (
     <EmptyState
       icon="search-outline"

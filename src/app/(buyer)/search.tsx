@@ -1,1 +1,1 @@
-export { SearchScreen as default } from '@/features/listings/screens/SearchScreen';
+export { SearchScreen as default } from '@/features/buyer/search/screens/SearchScreen';

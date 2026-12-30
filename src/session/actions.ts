@@ -1,6 +1,7 @@
 import { ApiError, api } from '@/api';
 import { queryClient } from '@/api/query-client';
 import { logger } from '@/lib/logger';
+import { pushToken } from '@/lib/push-token';
 
 import { ROLES, needsRefresh, signInOutcome, type Role, type SessionUser } from './session.logic';
 import { sessionState } from './store';
@@ -43,7 +44,9 @@ export const signOut = async (role: Role): Promise<void> => {
   const session = sessionState().sessions[role];
   if (session) {
     try {
-      await api.post('/api/auth/logout', { token: session.token, timeoutMs: 6000 });
+      // `deviceToken` makes the API forget this phone's push token for the account.
+      const deviceToken = pushToken.get();
+      await api.post('/api/auth/logout', { token: session.token, timeoutMs: 6000, body: deviceToken ? { deviceToken } : undefined });
     } catch (e) {
       logger.debug('logout request failed — signing out locally', { error: String(e) });
     }
